@@ -9,7 +9,7 @@ import {ColorControlServer as BaseColorControlServer} from '@matter/main/behavio
 import {LevelControlServer as BaseLevelControlServer} from '@matter/main/behaviors/level-control';
 import {ColorControl} from '@matter/main/clusters/color-control';
 import {LevelControl} from '@matter/main/clusters/level-control';
-import type {MaybePromise} from '@matter/main';
+import type {Duration, MaybePromise} from '@matter/main';
 
 import type {Decoded} from '../engine/payload.ts';
 import {
@@ -56,7 +56,7 @@ const {ColorMode, EnhancedColorMode} = ColorControl;
 function levelFields(
     level: number,
     context: FamilyContext | undefined,
-    transitionTime: number | null,
+    transitionTime: Duration | null,
 ): Record<string, unknown> {
     return {
         level,
@@ -69,7 +69,7 @@ function levelFields(
 export class LevelControlServer extends BaseLevelControlServer {
     override async moveToLevelLogic(
         level: number,
-        transitionTime: number | null,
+        transitionTime: Duration | null,
         withOnOff: boolean,
         _options?: LevelControl.Options,
     ): Promise<void> {
@@ -110,7 +110,7 @@ export class LevelControlServer extends BaseLevelControlServer {
     override stepLogic(
         stepMode: LevelControl.StepMode,
         stepSize: number,
-        transitionTime: number | null,
+        transitionTime: Duration | null,
         withOnOff: boolean,
         options?: LevelControl.Options,
     ): MaybePromise {
@@ -224,7 +224,7 @@ function colorFields(
     xy: Xy,
     rgb: Rgb,
     context: FamilyContext | undefined,
-    transitionTime: number,
+    transitionTime: Duration,
 ): Record<string, unknown> {
     return {
         hue: hs.hue,
@@ -248,7 +248,7 @@ export class ColorControlServer extends BaseColorControlServer {
     private async publishColor(
         color: {hs?: Hs; xy?: Xy},
         preferred: 'hs' | 'xy',
-        transitionTime: number,
+        transitionTime: Duration,
     ): Promise<boolean> {
         const context = contextOf(this.endpoint);
         const hs = color.hs ?? (color.xy === undefined ? {hue: 0, saturation: 0} : xyToHs(color.xy));
@@ -302,7 +302,7 @@ export class ColorControlServer extends BaseColorControlServer {
     override async moveToHueAndSaturationLogic(
         targetHue: number,
         targetSaturation: number,
-        transitionTime: number,
+        transitionTime: Duration,
     ): Promise<void> {
         const hs = {hue: hueFromMatter(targetHue), saturation: saturationFromMatter(targetSaturation)};
         if (await this.publishColor({hs}, 'hs', transitionTime)) {
@@ -313,7 +313,7 @@ export class ColorControlServer extends BaseColorControlServer {
     override async moveToHueLogic(
         targetHue: number,
         _direction: ColorControl.Direction,
-        transitionTime: number,
+        transitionTime: Duration,
         isEnhancedHue = false,
     ): Promise<void> {
         if (isEnhancedHue) {
@@ -326,7 +326,7 @@ export class ColorControlServer extends BaseColorControlServer {
         );
     }
 
-    override async moveToSaturationLogic(targetSaturation: number, transitionTime: number): Promise<void> {
+    override async moveToSaturationLogic(targetSaturation: number, transitionTime: Duration): Promise<void> {
         await this.moveToHueAndSaturationLogic(
             (loose(this.state).currentHue as number | undefined) ?? 0,
             targetSaturation,
@@ -334,14 +334,14 @@ export class ColorControlServer extends BaseColorControlServer {
         );
     }
 
-    override async moveToColorLogic(targetX: number, targetY: number, transitionTime: number): Promise<void> {
+    override async moveToColorLogic(targetX: number, targetY: number, transitionTime: Duration): Promise<void> {
         const xy = {x: xyFromMatter(targetX), y: xyFromMatter(targetY)};
         if (await this.publishColor({xy}, 'xy', transitionTime)) {
             await this.applyColor({xy}, 'xy');
         }
     }
 
-    override async moveToColorTemperatureLogic(targetMireds: number, transitionTime: number): Promise<void> {
+    override async moveToColorTemperatureLogic(targetMireds: number, transitionTime: Duration): Promise<void> {
         const context = contextOf(this.endpoint);
         const fields = {
             mireds: targetMireds,

@@ -3,7 +3,7 @@
    runtime's handler and answers whether the family applies the value locally. The context is keyed by
    the matter.js Endpoint in a WeakMap, so a behavior finds it through `this.endpoint`. */
 
-import type {Behavior, Endpoint} from '@matter/main';
+import type {Behavior, Duration, Endpoint} from '@matter/main';
 
 import type {CommandHandler} from '../engine/runtime.ts';
 import type {Logger} from '../log.ts';
@@ -98,13 +98,16 @@ export function scratch<T>(context: FamilyContext, key: string, create: () => T)
     return value;
 }
 
-/** a controller's transition time in tenths of a second → the template field `transition` in seconds */
+/**
+ * a controller's transition time as matter.js' `*Logic` methods get it (a `Duration`: milliseconds, not the
+ * command's tenths of a second) → the template field `transition` in seconds
+ */
 export function transitionField(
     context: FamilyContext | undefined,
-    transitionTime: number | null | undefined,
+    transitionTime: Duration | null | undefined,
 ): Record<string, unknown> {
     if (transitionTime === null || transitionTime === undefined || context?.options.light.transition === false) {
         return {};
     }
-    return {transition: transitionTime / 10};
+    return {transition: transitionTime / 1000};
 }

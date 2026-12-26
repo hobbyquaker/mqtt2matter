@@ -11,7 +11,7 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 
 import {parseConfig} from '../src/config/load.ts';
 import {createLogger} from '../src/log.ts';
-import {productLabel, softwareVersionNumber} from '../src/matter/ids.ts';
+import {label32, productLabel, softwareVersionNumber} from '../src/matter/ids.ts';
 import {NodeManager} from '../src/matter/node-manager.ts';
 import {freeUdpPort} from './helpers/util.ts';
 
@@ -37,6 +37,24 @@ beforeAll(async () => {
                 vendor: 'Shelly',
                 model: 'Shelly Plus 1PM',
                 endpoints: [{deviceTypes: ['OnOffPlugInUnit']}],
+            },
+            umlauts: {
+                // at most 32 characters, but more bytes
+                name: 'Übergroße Küchenlampe für Öfen',
+                vendor: 'Müller Möbel und Leuchten GmbHä',
+                model: 'Deckenlämpchen für große Räume 1',
+                serial: 'äöüäöüäöüäöüäöüäöüäöü',
+                endpoints: [
+                    {deviceTypes: ['OnOffLight']},
+                    {
+                        id: 'second',
+                        deviceTypes: ['OnOffLight'],
+                        features: {Descriptor: ['TagList']},
+                        attributes: {
+                            Descriptor: {tagList: [{mfgCode: null, namespaceId: 7, tag: 1, label: 'ü'.repeat(64)}]},
+                        },
+                    },
+                ],
             },
             plain: {name: 'Plain', endpoints: [{deviceTypes: ['OnOffLight']}]},
         },
@@ -65,6 +83,36 @@ describe('the helpers', () => {
         expect(productLabel('Shelly', 'Shelly', 'OnOffPlugInUnit')).toBe('OnOffPlugInUnit');
         expect(productLabel('E1757', 'IKEA', 'WindowCovering')).toBe('E1757');
         expect(productLabel(undefined, 'mqtt2matter', 'OnOffLight')).toBe('OnOffLight');
+    });
+});
+
+describe("Matter's string limits, which count UTF-8 bytes", () => {
+    const bytes = (text: unknown) => Buffer.byteLength(String(text), 'utf8');
+
+    it('a label is cut to 32 bytes, never inside a character', () => {
+        expect(label32('a'.repeat(40), 'x')).toBe('a'.repeat(32));
+        expect(label32('ü'.repeat(20), 'x')).toBe('ü'.repeat(16));
+        expect(label32(`a${'ü'.repeat(20)}`, 'x')).toBe(`a${'ü'.repeat(15)}`);
+        expect(label32(`${'a'.repeat(30)}💡`, 'x')).toBe('a'.repeat(30));
+        expect(label32('Küche', 'x')).toBe('Küche');
+        expect(label32(undefined, 'ü'.repeat(20))).toBe('ü'.repeat(16));
+        expect(bytes(productLabel('x', 'x', 'ü'.repeat(20)))).toBe(32);
+    });
+
+    it('a device whose strings have up to 32 characters but more bytes is built with them cut', () => {
+        const handle = manager.handle('umlauts');
+        expect(handle).toBeDefined();
+        const info = handle!.state.bridgedDeviceBasicInformation!;
+        expect(info.nodeLabel).toBe('Übergroße Küchenlampe für Ö');
+        for (const name of ['nodeLabel', 'vendorName', 'productName', 'productLabel', 'serialNumber']) {
+            expect(bytes(info[name]), name).toBeLessThanOrEqual(32);
+        }
+    });
+
+    it("a tag's label is cut to 64 bytes", () => {
+        const second = manager.handle('umlauts')!.endpoints.get('second')!;
+        const [tag] = second.state.descriptor!.tagList as {label: string}[];
+        expect(tag!.label).toBe('ü'.repeat(32));
     });
 });
 

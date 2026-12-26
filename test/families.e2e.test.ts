@@ -154,6 +154,36 @@ const config = () =>
                     },
                 ],
             },
+            fadeLight: {
+                name: 'Fading light',
+                endpoints: [
+                    {
+                        deviceTypes: ['ExtendedColorLight'],
+                        features: {ColorControl: ['HueSaturation']},
+                        mappings: [
+                            {
+                                attribute: 'LevelControl.currentLevel',
+                                status: {topic: 'z/fade', extract: 'brightness'},
+                                command: {
+                                    topic: 'z/fade-level/set',
+                                    template: '{"brightness":{{ value }},"transition":{{ transition | default(-1) }}}',
+                                },
+                            },
+                            {
+                                attribute: 'ColorControl.colorTemperatureMireds',
+                                command: {
+                                    topic: 'z/fade-ct/set',
+                                    template: '{"color_temp":{{ value }},"transition":{{ transition }}}',
+                                },
+                            },
+                            {
+                                attribute: 'ColorControl.colorXy',
+                                command: {topic: 'z/fade-color/set', template: '{"transition":{{ transition }}}'},
+                            },
+                        ],
+                    },
+                ],
+            },
             cover: {
                 name: 'Cover',
                 endpoints: [
@@ -441,6 +471,7 @@ describe('the bridge', () => {
                 'button',
                 'contact',
                 'cover',
+                'fadeLight',
                 'fan',
                 'hsLight',
                 'light',
@@ -579,6 +610,46 @@ describe('light', () => {
         const order = published.map((p) => p.topic);
         expect(order.indexOf('cmnd/hs/POWER')).toBeLessThan(order.indexOf('cmnd/hs/Dimmer'));
         expect(published.find((p) => p.topic === 'cmnd/hs/POWER')?.payload).toBe('ON');
+    });
+
+    it("a controller's transition time (tenths of a second) arrives in seconds", async () => {
+        const light = device('fadeLight');
+        const options = {optionsMask: {executeIfOff: true}, optionsOverride: {executeIfOff: true}};
+        await publish('z/fade', JSON.stringify({brightness: 100}));
+        await settled(() => {
+            expect(light.state.levelControl!.currentLevel).toBe(100);
+        });
+        const level = (command: string, request: Record<string, unknown>) =>
+            light.endpoint.act((agent) => commands(agent.get(LevelControlServer))[command]!({...options, ...request}));
+        const color = (command: string, request: Record<string, unknown>) =>
+            light.endpoint.act((agent) => commands(agent.get(ColorControlServer))[command]!({...options, ...request}));
+
+        published.length = 0;
+        await level('moveToLevel', {level: 200, transitionTime: 20});
+        await expectPublished('z/fade-level/set', '{"brightness":200,"transition":2}');
+        await level('moveToLevelWithOnOff', {level: 150, transitionTime: 5});
+        await expectPublished('z/fade-level/set', '{"brightness":150,"transition":0.5}');
+        await level('step', {stepMode: 0, stepSize: 10, transitionTime: 20});
+        await expectPublished('z/fade-level/set', '{"brightness":110,"transition":2}');
+        await level('moveToLevel', {level: 50, transitionTime: 0});
+        await expectPublished('z/fade-level/set', '{"brightness":50,"transition":0}');
+        // null: the controller leaves the time to the device
+        await level('moveToLevel', {level: 60, transitionTime: null});
+        await expectPublished('z/fade-level/set', '{"brightness":60,"transition":-1}');
+
+        await color('moveToColorTemperature', {colorTemperatureMireds: 250, transitionTime: 20});
+        await expectPublished('z/fade-ct/set', '{"color_temp":250,"transition":2}');
+        const colorCommands: [string, Record<string, unknown>][] = [
+            ['moveToColor', {colorX: 20000, colorY: 20000}],
+            ['moveToHueAndSaturation', {hue: 85, saturation: 200}],
+            ['moveToHue', {hue: 20, direction: 0}],
+            ['moveToSaturation', {saturation: 100}],
+        ];
+        for (const [command, request] of colorCommands) {
+            published.length = 0;
+            await color(command, {...request, transitionTime: 20});
+            await expectPublished('z/fade-color/set', '{"transition":2}');
+        }
     });
 
     it('availability drives reachable', async () => {

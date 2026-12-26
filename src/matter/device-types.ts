@@ -15,6 +15,7 @@ import * as endpoints from '@matter/main/endpoints';
 
 import {familyFor} from '../families/index.ts';
 import {CLUSTER_DEFAULTS} from './cluster-defaults.ts';
+import {withCutTagLabels} from './ids.ts';
 import {type ClusterInfo, cluster as clusterInfo, deviceType as deviceTypeInfo, upperCamel} from '../model/catalog.ts';
 import type {Options} from '../model/options.ts';
 import {type EndpointConfig, mappingTarget} from '../model/schema.ts';
@@ -284,7 +285,9 @@ export function buildEndpoint(
         clusters.set(name, info.behaviorId);
         const clusterDefaults = CLUSTER_DEFAULTS[name]?.attributes?.(set);
         const familyDefaults = family?.defaults?.(set, options);
-        const configured = endpoint.attributes?.[name];
+        const attributes = endpoint.attributes?.[name];
+        const configured =
+            name === 'Descriptor' && attributes !== undefined ? withCutTagLabels(attributes) : attributes;
         if (clusterDefaults !== undefined || familyDefaults !== undefined || configured !== undefined) {
             defaults[info.behaviorId] = {...clusterDefaults, ...familyDefaults, ...configured};
         }

@@ -5,7 +5,7 @@
    the bridged node (with BridgedDeviceBasicInformation), the others are its parts with ids
    `<key>~<endpoint id>`. */
 
-import {Endpoint, ServerNode, VendorId} from '@matter/main';
+import {Bytes, Endpoint, ServerNode, VendorId} from '@matter/main';
 import {AggregatorEndpoint} from '@matter/main/endpoints/aggregator';
 import {DeviceTypeConformanceService} from '@matter/node';
 import type {DeviceTypeViolation} from '@matter/main/model';
@@ -411,7 +411,7 @@ export class Bridge {
                 serialNumber: label32(`mqtt2matter-${this.id}`, this.id),
                 uniqueId: uniqueId('bridge', this.id),
                 softwareVersion: softwareVersionNumber(softwareVersion),
-                softwareVersionString: softwareVersion.slice(0, 64),
+                softwareVersionString: Bytes.truncateUtf8(softwareVersion, 64),
                 hardwareVersion: HARDWARE_VERSION,
                 hardwareVersionString: String(HARDWARE_VERSION),
             },

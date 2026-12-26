@@ -83,13 +83,13 @@ the next start. A mode the environment sets is not editable there.
 "bridges": {"default": {"name": "mqtt2matter", "port": 5540, "passcode": 20202021, "discriminator": 3840, "maxDevices": 0}}
 ```
 
-| Key             | Default            | Meaning                                                                   |
-| --------------- | ------------------ | ------------------------------------------------------------------------- |
-| `name`          | `mqtt2matter <id>` | what controllers show (≤ 32 characters)                                   |
-| `port`          | `5540`             | the UDP port; several bridges need distinct ports                         |
-| `passcode`      | random, persisted  | 1–99999998, not one of the forbidden values                               |
-| `discriminator` | random, persisted  | 0–4095                                                                    |
-| `maxDevices`    | `0` (unlimited)    | devices this bridge takes before the next one is used (multi-bridge, 1.1) |
+| Key             | Default            | Meaning                                                                     |
+| --------------- | ------------------ | --------------------------------------------------------------------------- |
+| `name`          | `mqtt2matter <id>` | what controllers show (≤ 32 characters; see the note on `name` of a device) |
+| `port`          | `5540`             | the UDP port; several bridges need distinct ports                           |
+| `passcode`      | random, persisted  | 1–99999998, not one of the forbidden values                                 |
+| `discriminator` | random, persisted  | 0–4095                                                                      |
+| `maxDevices`    | `0` (unlimited)    | devices this bridge takes before the next one is used (multi-bridge, 1.1)   |
 
 The bridge id (`default`) is the matter.js node id and its storage directory: 1–32 characters of
 `A–Z a–z 0–9 _ -`. Pairing codes are logged at start while the bridge is not commissioned. A passcode or
@@ -129,7 +129,7 @@ through the key.
 
 | Key                         | Default              | Meaning                                                                                                                                                                  |
 | --------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                      | required             | the label controllers show (≤ 32)                                                                                                                                        |
+| `name`                      | required             | the label controllers show (≤ 32; Matter counts UTF-8 bytes, `ü` is two: more than 32 bytes are cut for the controllers)                                                 |
 | `vendor`, `model`, `serial` | —                    | `BridgedDeviceBasicInformation`; the serial defaults to the key                                                                                                          |
 | `enabled`                   | `true`               | a disabled device is not built                                                                                                                                           |
 | `bridge`                    | assigned             | the bridge id; default: assigned once and remembered in `shards.json`                                                                                                    |

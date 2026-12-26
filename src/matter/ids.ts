@@ -6,6 +6,8 @@
 
 import {createHash} from 'node:crypto';
 
+import {Bytes} from '@matter/main';
+
 /** the characters matter.js accepts in an endpoint id (not `.`, its path separator); anything else becomes `_` */
 export function sanitizeId(text: string): string {
     return text.replace(/[^A-Za-z0-9:_-]/g, '_');
@@ -24,10 +26,22 @@ export function uniqueId(bridgeId: string, deviceKey: string): string {
     return createHash('sha256').update(`${bridgeId}|${deviceKey}`).digest('hex').slice(0, 32);
 }
 
-/** Matter's 32-character strings (labels, product names, serial numbers) */
+/** Matter's 32-byte strings (labels, product names, serial numbers): its limits count UTF-8 bytes, `ü` is two */
 export function label32(text: string | undefined, fallback: string): string {
     const value = (text ?? '').trim() || fallback;
-    return value.length > 32 ? value.slice(0, 32) : value;
+    return Bytes.truncateUtf8(value, 32);
+}
+
+/** configured attributes with the labels of a Descriptor tag list cut to Matter's 64 bytes */
+export function withCutTagLabels(attributes: Record<string, unknown>): Record<string, unknown> {
+    if (!Array.isArray(attributes.tagList)) {
+        return attributes;
+    }
+    const tagList = attributes.tagList.map((tag: unknown) => {
+        const label = (tag as {label?: unknown} | null)?.label;
+        return typeof label === 'string' ? {...(tag as object), label: Bytes.truncateUtf8(label, 64)} : tag;
+    });
+    return {...attributes, tagList};
 }
 
 /** a random passcode outside the values the specification forbids */
@@ -73,7 +87,7 @@ export function productLabel(text: string | undefined, vendorName: string, fallb
         return label;
     }
     const stripped = label.split(vendorName).join(' ').replace(/\s+/g, ' ').trim();
-    return stripped === '' || stripped.includes(vendorName) ? fallback.slice(0, 32) : stripped;
+    return stripped === '' || stripped.includes(vendorName) ? Bytes.truncateUtf8(fallback, 32) : stripped;
 }
 
 /** BridgedDeviceBasicInformation of a bridged device */
@@ -93,7 +107,7 @@ export function bridgedInformation(
         serialNumber: label32(device.serial, key),
         uniqueId: uniqueId(bridgeId, key),
         softwareVersion: softwareVersionNumber(softwareVersion),
-        softwareVersionString: softwareVersion.slice(0, 64),
+        softwareVersionString: Bytes.truncateUtf8(softwareVersion, 64),
         hardwareVersion: HARDWARE_VERSION,
         hardwareVersionString: String(HARDWARE_VERSION),
         reachable: true,
