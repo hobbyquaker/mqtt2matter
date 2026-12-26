@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.1
+
+- **matter.js 0.18.2** (was 0.18.0), with its fixes for lights, subscriptions and storage. What a controller sees
+  differently:
+  - "Brighter"/"darker" (Matter's `Move`) on a light whose brightness is not known yet is refused; it used to jump to
+    the brightest or darkest level.
+  - A command with an enum value Matter does not define is refused instead of run with a warning in the log.
+- **Names with umlauts are cut to what Matter allows.** Matter's limits count UTF-8 bytes, not characters: a name,
+  vendor, model or serial number with up to 32 characters can be longer than 32 bytes (`ü` is two, an emoji four), and
+  controllers got it too long. It is cut to 32 bytes for the controllers now, never inside a character; so is the
+  label of a part (64 bytes). Your configuration keeps the full name.
+- Transition times still reach your templates in seconds (`{{ transition }}`): matter.js changed their unit, tests now
+  cover every light command that carries one.
+- **Security updates:** `ws` 8.23 (the UI's live updates run over it; a client could make older versions pile up
+  memory, GHSA-37g9-w4hg-h9qr) and `mqtt` 5.18, whose advisories concern a malicious or misbehaving broker, a broker
+  behind a SOCKS proxy, and MQTT 5 (mqtt2matter speaks 3.1.1).
+
 ## 0.5.0
 
 - **Saving a device runs the strict check.** What matter.js refuses under strict validation — a value a
