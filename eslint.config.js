@@ -46,6 +46,9 @@ export default tseslint.config(
             '@typescript-eslint/restrict-template-expressions': ['error', {allowNumber: true, allowBoolean: true}],
             '@typescript-eslint/no-unused-vars': ['error', {argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_'}],
             '@typescript-eslint/consistent-type-definitions': 'off',
+            // matter.js hands out behaviors typed as the class it instantiates itself (`agent.get()`, `this.agent`)
+            // and its command requests and responses are plain objects typed by a class: every use would be reported
+            '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
             'no-console': 'error',
         },
     },

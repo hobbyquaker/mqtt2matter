@@ -64,7 +64,7 @@ export const AuthConfigSchema = z
     })
     .strict()
     .refine((auth) => auth.mode !== 'password' || auth.password !== undefined, {
-        message: 'password mode needs a password',
+        error: 'password mode needs a password',
         path: ['password'],
     });
 export type AuthConfig = z.infer<typeof AuthConfigSchema>;
@@ -120,7 +120,7 @@ export const ConfigSchema = z
                 z.string().regex(BRIDGE_ID_PATTERN, 'a bridge id is 1–32 characters of A–Z a–z 0–9 _ -'),
                 BridgeConfigSchema,
             )
-            .refine((bridges) => Object.keys(bridges).length > 0, {message: 'at least one bridge is needed'})
+            .refine((bridges) => Object.keys(bridges).length > 0, {error: 'at least one bridge is needed'})
             .prefault({default: {}}),
         devices: DevicesSchema.prefault({}),
         server: ServerConfigSchema.prefault({}),

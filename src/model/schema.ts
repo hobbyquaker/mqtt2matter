@@ -195,7 +195,7 @@ export const EventMappingSchema = z
 export const MappingSchema = z
     .union([AttributeMappingSchema, CommandMappingSchema, EventMappingSchema])
     .refine((b) => b.status !== undefined || b.command !== undefined, {
-        message: 'a mapping needs a status half, a command half or both',
+        error: 'a mapping needs a status half, a command half or both',
     });
 export type Mapping = z.infer<typeof MappingSchema>;
 export type AttributeMapping = z.infer<typeof AttributeMappingSchema>;
@@ -290,7 +290,7 @@ export const DeviceSchema = z
     })
     .strict()
     .refine((d) => new Set(d.endpoints.map((e) => e.id)).size === d.endpoints.length, {
-        message: 'endpoint ids within a device must be unique',
+        error: 'endpoint ids within a device must be unique',
         path: ['endpoints'],
     });
 export type DeviceConfig = z.infer<typeof DeviceSchema>;
